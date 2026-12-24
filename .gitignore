@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 .env
 *.log
+.claude/
+CLAUDE.md
+CLAUDE.local.md

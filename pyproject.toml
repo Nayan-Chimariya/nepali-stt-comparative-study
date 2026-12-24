@@ -1,0 +1,25 @@
+[project]
+name = "nepali-asr"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "accelerate>=1.16.0",
+    "datasets>=5.2.0",
+    "gradio>=6.34.0",
+    "ipykernel>=7.4.0",
+    "jiwer>=4.0.0",
+    "jupyterlab>=4.7.0",
+    "librosa>=0.11.0",
+    "matplotlib>=3.11.2",
+    "nbconvert>=7.18.0",
+    "nbformat>=5.11.1",
+    "pandas>=3.1.2",
+    "peft>=0.22.0",
+    "pyarrow>=27.0.0",
+    "scikit-learn>=1.9.1",
+    "soundfile>=0.14.0",
+    "torch>=2.16.0",
+    "torchaudio>=2.11.1",
+    "tqdm>=4.70.2",
+    "transformers>=5.27.1",
+]

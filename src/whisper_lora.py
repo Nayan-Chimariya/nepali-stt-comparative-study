@@ -55,7 +55,7 @@ def build():
 
 
 def features(xs):
-    return extract(xs, sampling_rate=SR, return_tensors="pt").input_features.to(dev)
+    return extract(xs, sampling_rate=SR, return_tensors="pt").input_features
 
 
 def pieces(x):
@@ -80,12 +80,44 @@ def transcribe(net, df, batch=16):
     for s in range(0, len(parts), batch):
         now = parts[s: s + batch]
         cap = min(440, int(30 + 20 * now[-1][0] / SR))  # normal speech needs about 8 tokens per second
-        ids = net.generate(input_features=features([pieces(clips.audio(k))[j] for _, k, j in now]), language="ne",
+        ids = net.generate(input_features=features([pieces(clips.audio(k))[j] for _, k, j in now]).to(dev), language="ne",
                            task="transcribe", max_new_tokens=cap, num_beams=1, do_sample=False)
         for (_, k, j), t in zip(now, tok.batch_decode(ids, skip_special_tokens=True)):
             found.setdefault(k, {})[j] = t
     torch.mps.empty_cache()
     return [clean_text(" ".join(t for _, t in sorted(found[k].items()))) for k in range(len(df))]
+
+
+def gradients(net, params, x, y):
+    """Loss and gradients of one batch, or None if out of memory. Leaves .grad alone, so a failed try adds nothing."""
+    try:
+        loss = net(input_features=x.to(dev), labels=y.to(dev), use_cache=False).loss
+        return loss.item(), torch.autograd.grad(loss, params)
+    except RuntimeError as e:
+        if "out of memory" not in str(e):
+            raise
+    return None
+
+
+def add_gradients(net, params, x, y, weight, retry=True):
+    """Add the batch's gradient times weight to .grad. Out of memory: clear the cache and try again, then in halves.
+    Returns the mean loss and whether the batch was split."""
+    got = gradients(net, params, x, y)
+    if got is None:  # outside the except block, so the failed batch is already released
+        torch.mps.empty_cache()
+        if retry:
+            return add_gradients(net, params, x, y, weight, retry=False)
+        h = len(x) // 2
+        assert h, "a single window does not fit in memory"
+        total, tokens = 0.0, (y != -100).sum().item()
+        for part in (slice(None, h), slice(h, None)):
+            share = (y[part] != -100).sum().item() / tokens  # the loss is a mean over tokens
+            total += share * add_gradients(net, params, x[part], y[part], weight * share, retry=False)[0]
+        return total, True
+    loss, grads = got
+    for q, g in zip(params, grads):
+        q.grad = g * weight if q.grad is None else q.grad.add_(g, alpha=weight)
+    return loss, False
 
 
 def fit(net):
@@ -98,13 +130,13 @@ def fit(net):
     print(f"{sum(q.numel() for q in params)/1e6:.1f}M of {sum(q.numel() for q in net.parameters())/1e6:.1f}M trained, "
           f"{len(df)} clips, {df.samples.sum()/SR/3600:.1f} h", flush=True)
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.01)
-    s = dict(epoch=0, batch=0, step=0, minutes=0.0, losses=[], log=[], skipped=0, peak=0.0)
+    s = dict(epoch=0, batch=0, step=0, minutes=0.0, losses=[], log=[], skipped=0, split=0, peak=0.0)
     if (out / "last.pt").exists():
         c = torch.load(out / "last.pt", map_location="cpu", weights_only=False)
         assert c["settings"] == settings, f"settings differ from the saved run: {c['settings']}"
         set_peft_model_state_dict(net, c["lora"])
         opt.load_state_dict(c["opt"])
-        s = c["state"]
+        s = {"split": 0, **c["state"]}
         print(f"resumed at epoch {s['epoch'] + 1}, batch {s['batch']}", flush=True)
 
     def save():
@@ -128,9 +160,9 @@ def fit(net):
                 y = torch.nn.utils.rnn.pad_sequence([torch.tensor(tok(t).input_ids[1:]) for t in texts], batch_first=True,
                                                     padding_value=-100)  # the model adds the start token itself
                 assert y.size(1) < 448, "text is too long for Whisper"
-                loss = net(input_features=features(list(xs)), labels=y.to(dev), use_cache=False).loss
-                (loss / a.accum).backward()
-                s["losses"].append(loss.item())
+                loss, split = add_gradients(net, params, features(list(xs)), y, 1 / a.accum)
+                s["losses"].append(loss)
+                s["split"] += split
                 s["batch"] += 1
                 last = s["batch"] == len(todo)
                 if s["batch"] % a.accum == 0 or last:
@@ -153,7 +185,7 @@ def fit(net):
                     each = (time.time() - net_start) / done
                     left = each * (len(todo) - s["batch"] + (a.epochs - 1 - s["epoch"]) * len(todo)) / 3600
                     print(f"  epoch {s['epoch'] + 1} batch {s['batch']}/{len(todo)} loss {np.mean(s['losses'][-50:]):.3f} {each:.2f} s/batch, "
-                          f"about {left:.1f} h of training left, {s['peak']:.1f} GB, skipped {s['skipped']}", flush=True)
+                          f"about {left:.1f} h of training left, {s['peak']:.1f} GB, split {s['split']}, skipped {s['skipped']}", flush=True)
                 if a.max_batches and done >= a.max_batches:
                     save()
                     return False
@@ -164,7 +196,7 @@ def fit(net):
         hyp = transcribe(net, val)
         spent = s["minutes"] - sum(r["minutes"] for r in s["log"])
         r = dict(epoch=s["epoch"], loss=float(np.mean(s["losses"][-s["epoch_batches"]:])), **scores(val.text.tolist(), hyp),
-                 minutes=spent, split=0, skipped=s["skipped"], peak_gb=s["peak"])
+                 minutes=spent, split=s["split"], skipped=s["skipped"], peak_gb=s["peak"])
         s["log"].append(r)
         print(" ".join(f"{k} {v:.3g}" for k, v in r.items()), "|", val.text[0], "->", hyp[0], flush=True)
         json.dump({"args": {**vars(a), "model": "whisper"}, "log": s["log"], "losses": s["losses"]}, open(out / "log.json", "w"), indent=1)

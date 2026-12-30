@@ -32,6 +32,7 @@ p.add_argument("--lr", type=float, default=5e-4)
 p.add_argument("--rank", type=int, default=32)
 p.add_argument("--batch", type=int, default=4, help="30 s windows per batch")
 p.add_argument("--accum", type=int, default=4, help="batches per optimizer step; batch x accum is 16 as on Colab")
+p.add_argument("--score-batch", type=int, default=16, help="windows per batch when transcribing")
 p.add_argument("--memory-gb", type=float, default=8, help="GPU memory cap")
 p.add_argument("--save-minutes", type=float, default=10)
 p.add_argument("--max-batches", type=int, help="stop after this many batches and skip scoring, for speed tests")
@@ -71,7 +72,7 @@ def pieces(x):
 
 
 @torch.no_grad()
-def transcribe(net, df, batch=16):
+def transcribe(net, df, batch=a.score_batch):
     """Greedy transcripts, in the order of df."""
     net.eval()
     clips, found = Clips(df), {}

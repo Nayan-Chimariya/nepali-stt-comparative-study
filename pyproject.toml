@@ -6,8 +6,10 @@ dependencies = [
     "accelerate>=1.16.0",
     "datasets>=5.2.0",
     "gradio>=6.34.0",
+    "graphviz>=0.21",
     "ipykernel>=7.4.0",
     "jiwer>=4.0.0",
+    "jupyter>=1.1.1",
     "jupyterlab>=4.7.0",
     "kenlm>=0.3.0",
     "librosa>=0.11.0",
@@ -19,8 +21,15 @@ dependencies = [
     "pyarrow>=27.0.0",
     "scikit-learn>=1.9.1",
     "soundfile>=0.14.0",
+    "streamlit>=1.59.1",
     "torch>=2.16.0",
     "torchaudio>=2.11.1",
+    "torchinfo>=1.8.0",
+    "torchview>=0.2.7",
     "tqdm>=4.70.2",
     "transformers>=5.27.1",
 ]
+
+[tool.uv]
+# Streamlit 1.59 cannot send audio with starlette 1.8 or newer. Newer Streamlit needs an older pyarrow than we use.
+constraint-dependencies = ["starlette<1.8"]

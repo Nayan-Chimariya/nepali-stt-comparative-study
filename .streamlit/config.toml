@@ -1,0 +1,6 @@
+[server]
+address = "localhost"      # only this computer can open the app
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false

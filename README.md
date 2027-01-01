@@ -4,28 +4,28 @@ A comparative study of speech-to-text models for Nepali. Some learn from scratch
 
 The project has two pipelines. Each prepares its own data and trains its own models:
 
-| Pipeline | Code | Models |
-|---|---|---|
-| Nayan | `src/`, `notebooks/`, `colab/` | CNN + BiGRU and Conformer from scratch, wav2vec 2.0, Whisper with LoRA and QLoRA |
-| Bikin | `notebook_bikin/` | Conformer from scratch, Whisper-small with full fine-tuning |
+| Pipeline | Code                           | Models                                                                           |
+| -------- | ------------------------------ | -------------------------------------------------------------------------------- |
+| Nayan    | `src/`, `notebooks/`, `colab/` | CNN + BiGRU and Conformer from scratch, wav2vec 2.0, Whisper with LoRA and QLoRA |
+| Bikin    | `notebook_bikin/`              | Conformer from scratch, Whisper-small with full fine-tuning                      |
 
 ## Data
 
 All datasets are public.
 
-| Dataset | What it is | Used for | Clips | Licence | Downloaded from |
-|---|---|---|---|---|---|
-| **SLR54** | Short phrases recorded by many volunteers (Google, 2018) | Training, validation, test | 136,083 | CC BY-SA 4.0 | [iamTangsang/OpenSLR54-Nepali-ASR](https://huggingface.co/datasets/iamTangsang/OpenSLR54-Nepali-ASR), a copy of [openslr.org/54](https://openslr.org/54/) |
-| **Open Bible** | Bible verses read by 3 narrators | Training only, Bikin's pipeline only | 9,077 (30 h selected) | CC BY-SA 4.0 | [multilingual-tts/open-bible](https://huggingface.co/datasets/multilingual-tts/open-bible), Nepali |
-| **FLEURS** | Full sentences read aloud (Google, 2022) | Choosing settings (dev) and testing, never training | 305 dev, 726 test | CC BY 4.0 | [google/fleurs](https://huggingface.co/datasets/google/fleurs), `ne_np` |
+| Dataset        | What it is                                               | Used for                                            | Clips                 | Licence      | Downloaded from                                                                                                                                           |
+| -------------- | -------------------------------------------------------- | --------------------------------------------------- | --------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SLR54**      | Short phrases recorded by many volunteers (Google, 2018) | Training, validation, test                          | 136,083               | CC BY-SA 4.0 | [iamTangsang/OpenSLR54-Nepali-ASR](https://huggingface.co/datasets/iamTangsang/OpenSLR54-Nepali-ASR), a copy of [openslr.org/54](https://openslr.org/54/) |
+| **Open Bible** | Bible verses read by 3 narrators                         | Training only, Bikin's pipeline only                | 9,077 (30 h selected) | CC BY-SA 4.0 | [multilingual-tts/open-bible](https://huggingface.co/datasets/multilingual-tts/open-bible), Nepali                                                        |
+| **FLEURS**     | Full sentences read aloud (Google, 2022)                 | Choosing settings (dev) and testing, never training | 305 dev, 726 test     | CC BY 4.0    | [google/fleurs](https://huggingface.co/datasets/google/fleurs), `ne_np`                                                                                   |
 
 The splits supplied with SLR54 share speakers and sentences between training and test, which makes scores look better than they are. Both pipelines therefore make their own splits, where training shares no speaker and no sentence with the SLR54 validation and test sets.
 
-| | Nayan | Bikin |
-|---|---|---|
-| Training | 85.0 h of SLR54 | 80.8 h of SLR54 + 26.9 h of Open Bible |
-| SLR54 validation | 3,889 clips | 6,308 clips |
-| SLR54 test | 3,891 clips | 6,608 clips |
+|                  | Nayan           | Bikin                                  |
+| ---------------- | --------------- | -------------------------------------- |
+| Training         | 85.0 h of SLR54 | 80.8 h of SLR54 + 26.9 h of Open Bible |
+| SLR54 validation | 3,889 clips     | 6,308 clips                            |
+| SLR54 test       | 3,891 clips     | 6,608 clips                            |
 
 **Preparation:** punctuation and Latin letters are removed from the text, digits are written as 0-9, and silence at both ends of each clip is cut to 0.2 seconds.
 
@@ -47,20 +47,20 @@ Citations and related papers are in [DATA_AND_REFERENCES.md](DATA_AND_REFERENCES
 
 **WER** (word error rate) is the share of words a model gets wrong, in %. Lower is better. No language model is used here.
 
-| Model | Training audio | SLR54 | FLEURS |
-|---|---|---|---|
-| **Whisper-small, full fine-tuning** (Bikin) | 108 h | **16.8** | **30.1** |
-| wav2vec 2.0, full fine-tuning (Nayan) | 85 h | 19.1 | 38.9 |
-| Conformer from scratch (Nayan) | 85 h | 22.3 | 50.2 |
-| wav2vec 2.0, full fine-tuning (Nayan) | 15 h | 26.6 | 40.0 |
-| Conformer from scratch (Bikin) | 108 h | 28.0 | 50.3 |
-| Whisper-medium + QLoRA (Nayan) | 15 h | 29.7 | 41.2 |
-| Whisper-medium + LoRA (Nayan) | 15 h | 30.4 | 42.1 |
-| wav2vec 2.0 + LoRA (Nayan) | 15 h | 35.3 | 46.4 |
-| Whisper-small + LoRA (Nayan) | 15 h | 40.2 | 51.4 |
-| CNN + BiGRU from scratch (Nayan) | 85 h | 47.6 | 84.4 |
-| Whisper-medium, before fine-tuning | none | 114.3 | 111.2 |
-| Whisper-small, before fine-tuning | none | 172.6 | 130.1 |
+| Model                                       | Training audio | SLR54    | FLEURS   |
+| ------------------------------------------- | -------------- | -------- | -------- |
+| **Whisper-small, full fine-tuning** (Bikin) | 108 h          | **16.8** | **30.1** |
+| wav2vec 2.0, full fine-tuning (Nayan)       | 85 h           | 19.1     | 38.9     |
+| Conformer from scratch (Nayan)              | 85 h           | 22.3     | 50.2     |
+| wav2vec 2.0, full fine-tuning (Nayan)       | 15 h           | 26.6     | 40.0     |
+| Conformer from scratch (Bikin)              | 108 h          | 28.0     | 50.3     |
+| Whisper-medium + QLoRA (Nayan)              | 15 h           | 29.7     | 41.2     |
+| Whisper-medium + LoRA (Nayan)               | 15 h           | 30.4     | 42.1     |
+| wav2vec 2.0 + LoRA (Nayan)                  | 15 h           | 35.3     | 46.4     |
+| Whisper-small + LoRA (Nayan)                | 15 h           | 40.2     | 51.4     |
+| CNN + BiGRU from scratch (Nayan)            | 85 h           | 47.6     | 84.4     |
+| Whisper-medium, before fine-tuning          | none           | 114.3    | 111.2    |
+| Whisper-small, before fine-tuning           | none           | 172.6    | 130.1    |
 
 - **SLR54** is the 3,304 clips that are in both pipelines' test sets. **FLEURS** is the 533 test clips without digits or Latin letters.
 - WER passes 100% when a model writes many extra words.
@@ -117,8 +117,8 @@ mv data/download/fleurs/data/ne_np/dev.tsv data/download/fleurs/data/ne_np/audio
 Open Bible (1.6 GB), only for Bikin's pipeline. The first command picks the same 30 hours we used, the second downloads them. If the download stops, run the second command again:
 
 ```bash
-uv run python src/download_open_bible.py select
-uv run python src/download_open_bible.py
+uv run python notebook_bikin/download_open_bible.py select
+uv run python notebook_bikin/download_open_bible.py
 ```
 
 ### 3. Get the trained models
@@ -164,12 +164,12 @@ Whisper-medium can also be trained on Google Colab with `colab/whisper_medium_co
 
 ## Folders
 
-| Folder | Contents |
-|---|---|
-| `notebook_bikin/` | Bikin's pipeline, from raw data to trained models |
-| `notebooks/` | Nayan's data exploration, preprocessing and results |
-| `src/` | Nayan's models, training and scoring, the Open Bible download, and the comparison of both pipelines |
-| `colab/` | Whisper-medium training on Google Colab |
-| `streamlit/` | The app |
-| `reports/` | Scores, predictions and figures |
-| `data/`, `models/` | Datasets and trained weights, not in git |
+| Folder             | Contents                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------- |
+| `notebook_bikin/`  | Bikin's pipeline, from raw data to trained models                                                   |
+| `notebooks/`       | Nayan's data exploration, preprocessing and results                                                 |
+| `src/`             | Nayan's models, training and scoring, the Open Bible download, and the comparison of both pipelines |
+| `colab/`           | Whisper-medium training on Google Colab                                                             |
+| `streamlit/`       | The app                                                                                             |
+| `reports/`         | Scores, predictions and figures                                                                     |
+| `data/`, `models/` | Datasets and trained weights, not in git                                                            |

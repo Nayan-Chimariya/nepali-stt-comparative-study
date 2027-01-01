@@ -24,10 +24,15 @@ LONGEST = 28  # seconds; Whisper hears at most 30 and was trained on up to 28
 # ---------- Audio ----------
 
 def load_audio(file):
-    """Read an audio file as 16 kHz mono and cut the silence at both ends, keeping 0.2 s."""
+    """Read an audio file as 16 kHz mono."""
     x, _ = librosa.load(file, sr=SR, mono=True)
     if len(x) < 0.3 * SR or np.abs(x).max() < 1e-3:
-        raise ValueError("The file is silent or shorter than 0.3 seconds.")
+        raise ValueError("The recording is silent or shorter than 0.3 seconds.")
+    return x
+
+
+def cut_silence(x):
+    """Cut the silence at both ends, keeping 0.2 s."""
     _, (start, end) = librosa.effects.trim(x, top_db=35, frame_length=400, hop_length=160)
     margin = int(0.2 * SR)
     return x[max(0, start - margin): end + margin]
